@@ -19,10 +19,12 @@ import {
   deleteProduct,
 } from "@/lib/api/products";
 import { uploadProductImage, deleteProductImage, getImageUrls } from "@/lib/api/storage";
-import { PRODUCT_CATEGORIES, type Product, type ProductInsert } from "@/lib/api/types";
-import { money, slugify, num, toCsv, downloadFile } from "@/lib/format";
+import { type Product, type ProductInsert } from "@/lib/api/types";
+import { CategorySelect } from "@/components/admin/CategorySelect";
+import { money, slugify, num } from "@/lib/format";
 import { imageUrl } from "@/lib/config";
 import { X, ChevronUp, ChevronDown } from "lucide-react";
+import { SongPicker, type Song } from "@/components/admin/SongPicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,10 +72,6 @@ interface SpecRow {
   key: string;
   value: string;
 }
-interface ColorRow {
-  name: string;
-  hex: string;
-}
 
 const EMPTY_FORM = {
   name: "",
@@ -89,8 +87,7 @@ const EMPTY_FORM = {
   images: [] as string[],
   card_image: null as string | null,
   specs: [] as SpecRow[],
-  colors: [] as ColorRow[],
-  sizes: [] as string[],
+  song: null as Song | null,
   moodLabel: "",
   moodQuiet: 50,
   moodUrban: 50,
@@ -117,16 +114,14 @@ function rowsToSpecs(rows: SpecRow[]): Record<string, string> {
   for (const r of rows) if (r.key.trim()) out[r.key.trim()] = r.value;
   return out;
 }
-function colorsFromJson(colors: unknown): ColorRow[] {
-  if (!Array.isArray(colors)) return [];
-  return colors.map((c) =>
-    c && typeof c === "object"
-      ? {
-          name: String((c as Record<string, unknown>)["name"] ?? ""),
-          hex: String((c as Record<string, unknown>)["hex"] ?? "#000000"),
-        }
-      : { name: String(c), hex: "#000000" },
-  );
+function songFromProduct(p: Product): Song | null {
+  if (!p.song_url) return null;
+  return {
+    title: p.song_title ?? "",
+    artist: p.song_artist ?? "",
+    artwork_url: p.song_artwork_url ?? "",
+    url: p.song_url,
+  };
 }
 function listFromJson(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -250,8 +245,10 @@ function InventoryPage() {
         images: form.images,
         card_image: form.images[0] ?? null,
         specs: rowsToSpecs(form.specs),
-        colors: form.colors as unknown as ProductInsert["colors"],
-        sizes: form.sizes,
+        song_title: form.song?.title || null,
+        song_artist: form.song?.artist || null,
+        song_artwork_url: form.song?.artwork_url || null,
+        song_url: form.song?.url || null,
         mood: {
           label: form.moodLabel,
           quiet: num(form.moodQuiet),
@@ -306,8 +303,7 @@ function InventoryPage() {
       images: Array.isArray(p.images) ? [...p.images] : [],
       card_image: p.card_image ?? null,
       specs: specsToRows(p.specs),
-      colors: colorsFromJson(p.colors),
-      sizes: listFromJson(p.sizes),
+      song: songFromProduct(p),
       moodLabel: mood.label,
       moodQuiet: mood.quiet,
       moodUrban: mood.urban,
@@ -372,24 +368,6 @@ function InventoryPage() {
     setAdjustReason("");
   }
 
-  function exportCsv() {
-    const rows = (allItems.data ?? []).map((r) => ({
-      code: r.code,
-      name: r.name,
-      category: r.category,
-      available: r.stock,
-      damaged_returned: r.damaged_returned,
-      incoming: r.incoming,
-      cost_price: r.cost_price,
-      inventory_value: r.inventory_value,
-    }));
-    if (rows.length === 0) {
-      toast.error("Nothing to export");
-      return;
-    }
-    downloadFile(`habaene-inventory-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows));
-  }
-
   const items = allItems.data ?? [];
   const outOfStockCount = items.filter((r) => r.stock === 0).length;
   const lowStockCount = items.filter((r) => r.stock > 0 && r.stock < LOW_STOCK_THRESHOLD).length;
@@ -404,9 +382,6 @@ function InventoryPage() {
         description="Create and maintain every item here — cost, stock, images and full storefront content. Push an item to Products when it's ready for pricing; going live on the website is set there."
         actions={
           <div className="flex gap-2">
-            <Button variant="outline" onClick={exportCsv}>
-              Export CSV
-            </Button>
             <Button onClick={openCreate}>+ Add item</Button>
           </div>
         }
@@ -493,19 +468,12 @@ function InventoryPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
-              <Select value={category} onValueChange={setCategory}>
-                <SelectTrigger className="w-40">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All categories</SelectItem>
-                  {PRODUCT_CATEGORIES.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <CategorySelect
+                value={category}
+                onChange={setCategory}
+                allLabel="All categories"
+                triggerClassName="w-40"
+              />
             </div>
           )}
         </div>
@@ -567,15 +535,26 @@ function InventoryPage() {
                           <p className="text-muted-foreground">Value: {money(r.inventory_value)}</p>
                         </TableCell>
                         <TableCell className="space-x-1 text-right whitespace-nowrap">
-                          <Button size="sm" variant="ghost" onClick={() => openEdit(r.id)}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="w-16 justify-center"
+                            onClick={() => openEdit(r.id)}
+                          >
                             Edit
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => openAdjust(r)}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="w-28 justify-center"
+                            onClick={() => openAdjust(r)}
+                          >
                             Update Stock
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
+                            className="w-36 justify-center"
                             disabled={togglePush.isPending && togglePush.variables?.id === r.id}
                             onClick={() => togglePush.mutate({ id: r.id, active: !r.is_active })}
                           >
@@ -584,7 +563,7 @@ function InventoryPage() {
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-destructive"
+                            className="w-24 justify-center text-destructive"
                             disabled={archive.isPending && archive.variables === r.id}
                             onClick={() => archive.mutate(r.id)}
                           >
@@ -687,7 +666,7 @@ function InventoryPage() {
             <TabsList className="grid grid-cols-4">
               <TabsTrigger value="general">General</TabsTrigger>
               <TabsTrigger value="images">Images</TabsTrigger>
-              <TabsTrigger value="variants">Specs &amp; Variants</TabsTrigger>
+              <TabsTrigger value="variants">Specs &amp; Song</TabsTrigger>
               <TabsTrigger value="content">Story &amp; Content</TabsTrigger>
             </TabsList>
 
@@ -707,32 +686,11 @@ function InventoryPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Slug</Label>
-                <Input
-                  placeholder={slugify(form.name)}
-                  value={form.slug}
-                  onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                />
-              </div>
-              <div className="space-y-2">
                 <Label>Category</Label>
-                <Select
+                <CategorySelect
                   value={form.category}
-                  onValueChange={(v) =>
-                    setForm((f) => ({ ...f, category: v as Product["category"] }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRODUCT_CATEGORIES.map((c) => (
-                      <SelectItem key={c} value={c}>
-                        {c}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  onChange={(v) => setForm((f) => ({ ...f, category: v as Product["category"] }))}
+                />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -904,94 +862,13 @@ function InventoryPage() {
                 </Button>
               </div>
 
-              <div className="space-y-2">
-                <Label>Colors</Label>
-                {form.colors.map((row, i) => (
-                  <div key={i} className="flex gap-2">
-                    <Input
-                      placeholder="Name"
-                      value={row.name}
-                      onChange={(e) =>
-                        setForm((f) => {
-                          const colors = [...f.colors];
-                          colors[i] = { ...colors[i]!, name: e.target.value };
-                          return { ...f, colors };
-                        })
-                      }
-                    />
-                    <Input
-                      type="color"
-                      className="w-14 p-1"
-                      value={row.hex}
-                      onChange={(e) =>
-                        setForm((f) => {
-                          const colors = [...f.colors];
-                          colors[i] = { ...colors[i]!, hex: e.target.value };
-                          return { ...f, colors };
-                        })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() =>
-                        setForm((f) => ({ ...f, colors: f.colors.filter((_, j) => j !== i) }))
-                      }
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setForm((f) => ({
-                      ...f,
-                      colors: [...f.colors, { name: "", hex: "#000000" }],
-                    }))
-                  }
-                >
-                  Add color
-                </Button>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Sizes</Label>
-                {form.sizes.map((size, i) => (
-                  <div key={i} className="flex gap-2">
-                    <Input
-                      value={size}
-                      onChange={(e) =>
-                        setForm((f) => {
-                          const sizes = [...f.sizes];
-                          sizes[i] = e.target.value;
-                          return { ...f, sizes };
-                        })
-                      }
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() =>
-                        setForm((f) => ({ ...f, sizes: f.sizes.filter((_, j) => j !== i) }))
-                      }
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setForm((f) => ({ ...f, sizes: [...f.sizes, ""] }))}
-                >
-                  Add size
-                </Button>
+              <div className="space-y-2 sm:col-span-2">
+                <Label>Product song</Label>
+                <p className="text-xs text-muted-foreground">
+                  Shown as the Spotify "Get into the mood" player on this product's page. Leave empty to
+                  hide the player.
+                </p>
+                <SongPicker value={form.song} onChange={(song) => setForm((f) => ({ ...f, song }))} />
               </div>
             </TabsContent>
 

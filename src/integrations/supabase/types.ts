@@ -423,7 +423,6 @@ export type Database = {
           care_instructions: string;
           category: Database["public"]["Enums"]["product_category"];
           code: string;
-          colors: Json;
           cost_price: number;
           created_at: string;
           deleted_at: string | null;
@@ -442,8 +441,11 @@ export type Database = {
           position: number;
           price: number;
           product_story: string;
-          sizes: Json;
           slug: string;
+          song_artist: string | null;
+          song_artwork_url: string | null;
+          song_title: string | null;
+          song_url: string | null;
           specs: Json;
           stock: number;
           subtitle: string;
@@ -459,7 +461,6 @@ export type Database = {
           care_instructions?: string;
           category?: Database["public"]["Enums"]["product_category"];
           code: string;
-          colors?: Json;
           cost_price?: number;
           created_at?: string;
           deleted_at?: string | null;
@@ -478,8 +479,11 @@ export type Database = {
           position?: number;
           price: number;
           product_story?: string;
-          sizes?: Json;
           slug: string;
+          song_artist?: string | null;
+          song_artwork_url?: string | null;
+          song_title?: string | null;
+          song_url?: string | null;
           specs?: Json;
           stock?: number;
           subtitle?: string;
@@ -495,7 +499,6 @@ export type Database = {
           care_instructions?: string;
           category?: Database["public"]["Enums"]["product_category"];
           code?: string;
-          colors?: Json;
           cost_price?: number;
           created_at?: string;
           deleted_at?: string | null;
@@ -514,8 +517,11 @@ export type Database = {
           position?: number;
           price?: number;
           product_story?: string;
-          sizes?: Json;
           slug?: string;
+          song_artist?: string | null;
+          song_artwork_url?: string | null;
+          song_title?: string | null;
+          song_url?: string | null;
           specs?: Json;
           stock?: number;
           subtitle?: string;
@@ -841,6 +847,10 @@ export type Database = {
         Returns: boolean;
       };
       is_admin: { Args: never; Returns: boolean };
+      is_super_admin: { Args: never; Returns: boolean };
+      my_permissions: { Args: never; Returns: string[] };
+      list_product_categories: { Args: never; Returns: string[] };
+      add_product_category: { Args: { p_name: string }; Returns: string };
     };
     Enums: {
       app_role: "admin";

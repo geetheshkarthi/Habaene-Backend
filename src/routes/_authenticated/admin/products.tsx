@@ -2,8 +2,15 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { getProducts, updateProduct, deleteProduct, type ProductFilters } from "@/lib/api/products";
-import { PRODUCT_CATEGORIES, type Product } from "@/lib/api/types";
+import {
+  getProducts,
+  updateProduct,
+  deleteProduct,
+  findPriorityClash,
+  type ProductFilters,
+} from "@/lib/api/products";
+import { type Product } from "@/lib/api/types";
+import { CategorySelect } from "@/components/admin/CategorySelect";
 import { money, num } from "@/lib/format";
 import { imageUrl } from "@/lib/config";
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -82,8 +89,15 @@ function ProductsPage() {
   const invalidate = () => qc.invalidateQueries({ queryKey: ["products"] });
 
   const save = useMutation({
-    mutationFn: () =>
-      updateProduct(editing!.id, { price: num(price), position: Math.trunc(num(position)) }),
+    mutationFn: async () => {
+      const pos = Math.trunc(num(position));
+      if (pos < 0) throw new Error("Priority can't be negative (use 0 for no priority).");
+      const clash = await findPriorityClash(pos, editing!.id);
+      if (clash) {
+        throw new Error(`Priority ${pos} is already used by "${clash.name}". Pick a different number.`);
+      }
+      return updateProduct(editing!.id, { price: num(price), position: pos });
+    },
     onSuccess: () => {
       toast.success("Product updated");
       setEditing(null);
@@ -168,27 +182,17 @@ function ProductsPage() {
 
       <div className="flex flex-wrap gap-3">
         <Input
-          placeholder="Search name, code or slug"
+          placeholder="Search name or code"
           className="max-w-xs"
           value={filters.search}
           onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
         />
-        <Select
+        <CategorySelect
           value={filters.category}
-          onValueChange={(v) => setFilters((f) => ({ ...f, category: v }))}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {PRODUCT_CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={(v) => setFilters((f) => ({ ...f, category: v }))}
+          allLabel="All categories"
+          triggerClassName="w-40"
+        />
         <Select
           value={filters.stock}
           onValueChange={(v) =>
@@ -246,25 +250,31 @@ function ProductsPage() {
                         )}
                         <div>
                           <p>{p.name}</p>
-                          <p className="text-xs text-muted-foreground">{p.code || p.slug}</p>
+                          <p className="text-xs text-muted-foreground">{p.code}</p>
                         </div>
                       </div>
                     </TableCell>
                     <TableCell className="capitalize">{p.category}</TableCell>
                     <TableCell className="text-right">{money(p.price)}</TableCell>
                     <TableCell className="text-right text-muted-foreground">
-                      {p.position ?? 0}
+                      {p.position ? p.position : "—"}
                     </TableCell>
                     <TableCell>
                       <StatusBadge value={p.is_published ? "active" : "inactive"} />
                     </TableCell>
                     <TableCell className="space-x-1 text-right whitespace-nowrap">
-                      <Button size="sm" variant="ghost" onClick={() => openEdit(p)}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="w-36 justify-center"
+                        onClick={() => openEdit(p)}
+                      >
                         Price &amp; priority
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="w-40 justify-center"
                         disabled={publishPending}
                         onClick={() => publish.mutate({ id: p.id, published: !p.is_published })}
                       >
@@ -277,7 +287,7 @@ function ProductsPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-destructive"
+                        className="w-24 justify-center text-destructive"
                         disabled={removePending}
                         onClick={() => remove.mutate(p.id)}
                       >
@@ -308,9 +318,11 @@ function ProductsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Display priority (lower shows first)</Label>
+              <Label>Display priority (1 shows first, must be unique; 0 = none, shown last)</Label>
               <Input
                 type="number"
+                min={0}
+                step={1}
                 value={position}
                 onChange={(e) => setPosition(Number(e.target.value))}
               />

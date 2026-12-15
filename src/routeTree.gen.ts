@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as RobotsTxtRouteImport } from './routes/robots.txt'
 import { Route as SitemapXmlRouteImport } from './routes/sitemap.xml'
@@ -20,6 +21,7 @@ import { Route as AuthenticatedAdminAbandonedCartsRouteImport } from './routes/_
 import { Route as AuthenticatedAdminAuditLogRouteImport } from './routes/_authenticated/admin/audit-log'
 import { Route as AuthenticatedAdminBackInStockRouteImport } from './routes/_authenticated/admin/back-in-stock'
 import { Route as AuthenticatedAdminCampaignsRouteImport } from './routes/_authenticated/admin/campaigns'
+import { Route as AuthenticatedAdminChangePasswordRouteImport } from './routes/_authenticated/admin/change-password'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDiscountsRouteImport } from './routes/_authenticated/admin/discounts'
 import { Route as AuthenticatedAdminEarlyAccessRouteImport } from './routes/_authenticated/admin/early-access'
@@ -56,11 +58,15 @@ import { Route as AuthenticatedAdminAnalyticsReportsRouteImport } from './routes
 import { Route as AuthenticatedAdminAnalyticsSalesRouteImport } from './routes/_authenticated/admin/analytics/sales'
 import { Route as AuthenticatedAdminCmsAnnouncementsRouteImport } from './routes/_authenticated/admin/cms/announcements'
 import { Route as AuthenticatedAdminCmsFaqRouteImport } from './routes/_authenticated/admin/cms/faq'
+import { Route as AuthenticatedAdminCmsFindYourObjectRouteImport } from './routes/_authenticated/admin/cms/find-your-object'
 import { Route as AuthenticatedAdminCmsHomepageRouteImport } from './routes/_authenticated/admin/cms/homepage'
 import { Route as AuthenticatedAdminCmsJournalRouteImport } from './routes/_authenticated/admin/cms/journal'
 import { Route as AuthenticatedAdminCmsMediaRouteImport } from './routes/_authenticated/admin/cms/media'
 import { Route as AuthenticatedAdminCmsNavigationRouteImport } from './routes/_authenticated/admin/cms/navigation'
 import { Route as AuthenticatedAdminCmsPagesRouteImport } from './routes/_authenticated/admin/cms/pages'
+import { Route as AuthenticatedAdminInsightsPagesRouteImport } from './routes/_authenticated/admin/insights/pages'
+import { Route as AuthenticatedAdminInsightsProductsRouteImport } from './routes/_authenticated/admin/insights/products'
+import { Route as AuthenticatedAdminInsightsVisitorsRouteImport } from './routes/_authenticated/admin/insights/visitors'
 import { Route as AuthenticatedAdminSeoIndexRouteImport } from './routes/_authenticated/admin/seo/index'
 import { Route as AuthenticatedAdminSeoRedirectsRouteImport } from './routes/_authenticated/admin/seo/redirects'
 import { Route as AuthenticatedAdminSeoSearchAnalyticsRouteImport } from './routes/_authenticated/admin/seo/search-analytics'
@@ -78,6 +84,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -122,6 +133,12 @@ const AuthenticatedAdminCampaignsRoute =
   AuthenticatedAdminCampaignsRouteImport.update({
     id: '/campaigns',
     path: '/campaigns',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminChangePasswordRoute =
+  AuthenticatedAdminChangePasswordRouteImport.update({
+    id: '/change-password',
+    path: '/change-password',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminCustomersRoute =
@@ -335,6 +352,12 @@ const AuthenticatedAdminCmsFaqRoute =
     path: '/cms/faq',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminCmsFindYourObjectRoute =
+  AuthenticatedAdminCmsFindYourObjectRouteImport.update({
+    id: '/cms/find-your-object',
+    path: '/cms/find-your-object',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminCmsHomepageRoute =
   AuthenticatedAdminCmsHomepageRouteImport.update({
     id: '/cms/homepage',
@@ -365,6 +388,24 @@ const AuthenticatedAdminCmsPagesRoute =
     path: '/cms/pages',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminInsightsPagesRoute =
+  AuthenticatedAdminInsightsPagesRouteImport.update({
+    id: '/insights/pages',
+    path: '/insights/pages',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminInsightsProductsRoute =
+  AuthenticatedAdminInsightsProductsRouteImport.update({
+    id: '/insights/products',
+    path: '/insights/products',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminInsightsVisitorsRoute =
+  AuthenticatedAdminInsightsVisitorsRouteImport.update({
+    id: '/insights/visitors',
+    path: '/insights/visitors',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminSeoIndexRoute =
   AuthenticatedAdminSeoIndexRouteImport.update({
     id: '/seo/',
@@ -392,6 +433,7 @@ const ApiPublicV1SplatRoute = ApiPublicV1SplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/robots/txt': typeof RobotsTxtRoute
   '/sitemap/xml': typeof SitemapXmlRoute
@@ -399,6 +441,7 @@ export interface FileRoutesByFullPath {
   '/admin/audit-log': typeof AuthenticatedAdminAuditLogRoute
   '/admin/back-in-stock': typeof AuthenticatedAdminBackInStockRoute
   '/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
+  '/admin/change-password': typeof AuthenticatedAdminChangePasswordRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/early-access': typeof AuthenticatedAdminEarlyAccessRoute
@@ -435,11 +478,15 @@ export interface FileRoutesByFullPath {
   '/admin/analytics/sales': typeof AuthenticatedAdminAnalyticsSalesRoute
   '/admin/cms/announcements': typeof AuthenticatedAdminCmsAnnouncementsRoute
   '/admin/cms/faq': typeof AuthenticatedAdminCmsFaqRoute
+  '/admin/cms/find-your-object': typeof AuthenticatedAdminCmsFindYourObjectRoute
   '/admin/cms/homepage': typeof AuthenticatedAdminCmsHomepageRoute
   '/admin/cms/journal': typeof AuthenticatedAdminCmsJournalRoute
   '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
+  '/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
+  '/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
   '/admin/seo/redirects': typeof AuthenticatedAdminSeoRedirectsRoute
   '/admin/seo/search-analytics': typeof AuthenticatedAdminSeoSearchAnalyticsRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -449,12 +496,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/robots/txt': typeof RobotsTxtRoute
   '/sitemap/xml': typeof SitemapXmlRoute
   '/admin/abandoned-carts': typeof AuthenticatedAdminAbandonedCartsRoute
   '/admin/audit-log': typeof AuthenticatedAdminAuditLogRoute
   '/admin/back-in-stock': typeof AuthenticatedAdminBackInStockRoute
   '/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
+  '/admin/change-password': typeof AuthenticatedAdminChangePasswordRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/admin/early-access': typeof AuthenticatedAdminEarlyAccessRoute
@@ -491,11 +540,15 @@ export interface FileRoutesByTo {
   '/admin/analytics/sales': typeof AuthenticatedAdminAnalyticsSalesRoute
   '/admin/cms/announcements': typeof AuthenticatedAdminCmsAnnouncementsRoute
   '/admin/cms/faq': typeof AuthenticatedAdminCmsFaqRoute
+  '/admin/cms/find-your-object': typeof AuthenticatedAdminCmsFindYourObjectRoute
   '/admin/cms/homepage': typeof AuthenticatedAdminCmsHomepageRoute
   '/admin/cms/journal': typeof AuthenticatedAdminCmsJournalRoute
   '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
+  '/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
+  '/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
   '/admin/seo/redirects': typeof AuthenticatedAdminSeoRedirectsRoute
   '/admin/seo/search-analytics': typeof AuthenticatedAdminSeoSearchAnalyticsRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -507,6 +560,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/robots/txt': typeof RobotsTxtRoute
   '/sitemap/xml': typeof SitemapXmlRoute
@@ -514,6 +568,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/audit-log': typeof AuthenticatedAdminAuditLogRoute
   '/_authenticated/admin/back-in-stock': typeof AuthenticatedAdminBackInStockRoute
   '/_authenticated/admin/campaigns': typeof AuthenticatedAdminCampaignsRoute
+  '/_authenticated/admin/change-password': typeof AuthenticatedAdminChangePasswordRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/discounts': typeof AuthenticatedAdminDiscountsRoute
   '/_authenticated/admin/early-access': typeof AuthenticatedAdminEarlyAccessRoute
@@ -550,11 +605,15 @@ export interface FileRoutesById {
   '/_authenticated/admin/analytics/sales': typeof AuthenticatedAdminAnalyticsSalesRoute
   '/_authenticated/admin/cms/announcements': typeof AuthenticatedAdminCmsAnnouncementsRoute
   '/_authenticated/admin/cms/faq': typeof AuthenticatedAdminCmsFaqRoute
+  '/_authenticated/admin/cms/find-your-object': typeof AuthenticatedAdminCmsFindYourObjectRoute
   '/_authenticated/admin/cms/homepage': typeof AuthenticatedAdminCmsHomepageRoute
   '/_authenticated/admin/cms/journal': typeof AuthenticatedAdminCmsJournalRoute
   '/_authenticated/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/_authenticated/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/_authenticated/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/_authenticated/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
+  '/_authenticated/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
+  '/_authenticated/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
   '/_authenticated/admin/seo/redirects': typeof AuthenticatedAdminSeoRedirectsRoute
   '/_authenticated/admin/seo/search-analytics': typeof AuthenticatedAdminSeoSearchAnalyticsRoute
   '/api/public/v1/$': typeof ApiPublicV1SplatRoute
@@ -566,6 +625,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/reset-password'
     | '/admin'
     | '/robots/txt'
     | '/sitemap/xml'
@@ -573,6 +633,7 @@ export interface FileRouteTypes {
     | '/admin/audit-log'
     | '/admin/back-in-stock'
     | '/admin/campaigns'
+    | '/admin/change-password'
     | '/admin/customers'
     | '/admin/discounts'
     | '/admin/early-access'
@@ -609,11 +670,15 @@ export interface FileRouteTypes {
     | '/admin/analytics/sales'
     | '/admin/cms/announcements'
     | '/admin/cms/faq'
+    | '/admin/cms/find-your-object'
     | '/admin/cms/homepage'
     | '/admin/cms/journal'
     | '/admin/cms/media'
     | '/admin/cms/navigation'
     | '/admin/cms/pages'
+    | '/admin/insights/pages'
+    | '/admin/insights/products'
+    | '/admin/insights/visitors'
     | '/admin/seo/redirects'
     | '/admin/seo/search-analytics'
     | '/api/public/v1/$'
@@ -623,12 +688,14 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/reset-password'
     | '/robots/txt'
     | '/sitemap/xml'
     | '/admin/abandoned-carts'
     | '/admin/audit-log'
     | '/admin/back-in-stock'
     | '/admin/campaigns'
+    | '/admin/change-password'
     | '/admin/customers'
     | '/admin/discounts'
     | '/admin/early-access'
@@ -665,11 +732,15 @@ export interface FileRouteTypes {
     | '/admin/analytics/sales'
     | '/admin/cms/announcements'
     | '/admin/cms/faq'
+    | '/admin/cms/find-your-object'
     | '/admin/cms/homepage'
     | '/admin/cms/journal'
     | '/admin/cms/media'
     | '/admin/cms/navigation'
     | '/admin/cms/pages'
+    | '/admin/insights/pages'
+    | '/admin/insights/products'
+    | '/admin/insights/visitors'
     | '/admin/seo/redirects'
     | '/admin/seo/search-analytics'
     | '/api/public/v1/$'
@@ -680,6 +751,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/reset-password'
     | '/_authenticated/admin'
     | '/robots/txt'
     | '/sitemap/xml'
@@ -687,6 +759,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/audit-log'
     | '/_authenticated/admin/back-in-stock'
     | '/_authenticated/admin/campaigns'
+    | '/_authenticated/admin/change-password'
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/discounts'
     | '/_authenticated/admin/early-access'
@@ -723,11 +796,15 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/analytics/sales'
     | '/_authenticated/admin/cms/announcements'
     | '/_authenticated/admin/cms/faq'
+    | '/_authenticated/admin/cms/find-your-object'
     | '/_authenticated/admin/cms/homepage'
     | '/_authenticated/admin/cms/journal'
     | '/_authenticated/admin/cms/media'
     | '/_authenticated/admin/cms/navigation'
     | '/_authenticated/admin/cms/pages'
+    | '/_authenticated/admin/insights/pages'
+    | '/_authenticated/admin/insights/products'
+    | '/_authenticated/admin/insights/visitors'
     | '/_authenticated/admin/seo/redirects'
     | '/_authenticated/admin/seo/search-analytics'
     | '/api/public/v1/$'
@@ -739,6 +816,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsTxtRoute: typeof RobotsTxtRoute
   SitemapXmlRoute: typeof SitemapXmlRoute
   ApiPublicCheckoutRoute: typeof ApiPublicCheckoutRoute
@@ -770,6 +848,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -826,6 +911,13 @@ declare module '@tanstack/react-router' {
       path: '/campaigns'
       fullPath: '/admin/campaigns'
       preLoaderRoute: typeof AuthenticatedAdminCampaignsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/change-password': {
+      id: '/_authenticated/admin/change-password'
+      path: '/change-password'
+      fullPath: '/admin/change-password'
+      preLoaderRoute: typeof AuthenticatedAdminChangePasswordRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/customers': {
@@ -1080,6 +1172,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCmsFaqRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cms/find-your-object': {
+      id: '/_authenticated/admin/cms/find-your-object'
+      path: '/cms/find-your-object'
+      fullPath: '/admin/cms/find-your-object'
+      preLoaderRoute: typeof AuthenticatedAdminCmsFindYourObjectRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/cms/homepage': {
       id: '/_authenticated/admin/cms/homepage'
       path: '/cms/homepage'
@@ -1113,6 +1212,27 @@ declare module '@tanstack/react-router' {
       path: '/cms/pages'
       fullPath: '/admin/cms/pages'
       preLoaderRoute: typeof AuthenticatedAdminCmsPagesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/insights/pages': {
+      id: '/_authenticated/admin/insights/pages'
+      path: '/insights/pages'
+      fullPath: '/admin/insights/pages'
+      preLoaderRoute: typeof AuthenticatedAdminInsightsPagesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/insights/products': {
+      id: '/_authenticated/admin/insights/products'
+      path: '/insights/products'
+      fullPath: '/admin/insights/products'
+      preLoaderRoute: typeof AuthenticatedAdminInsightsProductsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/insights/visitors': {
+      id: '/_authenticated/admin/insights/visitors'
+      path: '/insights/visitors'
+      fullPath: '/admin/insights/visitors'
+      preLoaderRoute: typeof AuthenticatedAdminInsightsVisitorsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/seo/': {
@@ -1151,6 +1271,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAuditLogRoute: typeof AuthenticatedAdminAuditLogRoute
   AuthenticatedAdminBackInStockRoute: typeof AuthenticatedAdminBackInStockRoute
   AuthenticatedAdminCampaignsRoute: typeof AuthenticatedAdminCampaignsRoute
+  AuthenticatedAdminChangePasswordRoute: typeof AuthenticatedAdminChangePasswordRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDiscountsRoute: typeof AuthenticatedAdminDiscountsRoute
   AuthenticatedAdminEarlyAccessRoute: typeof AuthenticatedAdminEarlyAccessRoute
@@ -1182,11 +1303,15 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAnalyticsSalesRoute: typeof AuthenticatedAdminAnalyticsSalesRoute
   AuthenticatedAdminCmsAnnouncementsRoute: typeof AuthenticatedAdminCmsAnnouncementsRoute
   AuthenticatedAdminCmsFaqRoute: typeof AuthenticatedAdminCmsFaqRoute
+  AuthenticatedAdminCmsFindYourObjectRoute: typeof AuthenticatedAdminCmsFindYourObjectRoute
   AuthenticatedAdminCmsHomepageRoute: typeof AuthenticatedAdminCmsHomepageRoute
   AuthenticatedAdminCmsJournalRoute: typeof AuthenticatedAdminCmsJournalRoute
   AuthenticatedAdminCmsMediaRoute: typeof AuthenticatedAdminCmsMediaRoute
   AuthenticatedAdminCmsNavigationRoute: typeof AuthenticatedAdminCmsNavigationRoute
   AuthenticatedAdminCmsPagesRoute: typeof AuthenticatedAdminCmsPagesRoute
+  AuthenticatedAdminInsightsPagesRoute: typeof AuthenticatedAdminInsightsPagesRoute
+  AuthenticatedAdminInsightsProductsRoute: typeof AuthenticatedAdminInsightsProductsRoute
+  AuthenticatedAdminInsightsVisitorsRoute: typeof AuthenticatedAdminInsightsVisitorsRoute
   AuthenticatedAdminSeoRedirectsRoute: typeof AuthenticatedAdminSeoRedirectsRoute
   AuthenticatedAdminSeoSearchAnalyticsRoute: typeof AuthenticatedAdminSeoSearchAnalyticsRoute
   AuthenticatedAdminAnalyticsIndexRoute: typeof AuthenticatedAdminAnalyticsIndexRoute
@@ -1200,6 +1325,8 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminAuditLogRoute: AuthenticatedAdminAuditLogRoute,
     AuthenticatedAdminBackInStockRoute: AuthenticatedAdminBackInStockRoute,
     AuthenticatedAdminCampaignsRoute: AuthenticatedAdminCampaignsRoute,
+    AuthenticatedAdminChangePasswordRoute:
+      AuthenticatedAdminChangePasswordRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDiscountsRoute: AuthenticatedAdminDiscountsRoute,
     AuthenticatedAdminEarlyAccessRoute: AuthenticatedAdminEarlyAccessRoute,
@@ -1241,11 +1368,18 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminCmsAnnouncementsRoute:
       AuthenticatedAdminCmsAnnouncementsRoute,
     AuthenticatedAdminCmsFaqRoute: AuthenticatedAdminCmsFaqRoute,
+    AuthenticatedAdminCmsFindYourObjectRoute:
+      AuthenticatedAdminCmsFindYourObjectRoute,
     AuthenticatedAdminCmsHomepageRoute: AuthenticatedAdminCmsHomepageRoute,
     AuthenticatedAdminCmsJournalRoute: AuthenticatedAdminCmsJournalRoute,
     AuthenticatedAdminCmsMediaRoute: AuthenticatedAdminCmsMediaRoute,
     AuthenticatedAdminCmsNavigationRoute: AuthenticatedAdminCmsNavigationRoute,
     AuthenticatedAdminCmsPagesRoute: AuthenticatedAdminCmsPagesRoute,
+    AuthenticatedAdminInsightsPagesRoute: AuthenticatedAdminInsightsPagesRoute,
+    AuthenticatedAdminInsightsProductsRoute:
+      AuthenticatedAdminInsightsProductsRoute,
+    AuthenticatedAdminInsightsVisitorsRoute:
+      AuthenticatedAdminInsightsVisitorsRoute,
     AuthenticatedAdminSeoRedirectsRoute: AuthenticatedAdminSeoRedirectsRoute,
     AuthenticatedAdminSeoSearchAnalyticsRoute:
       AuthenticatedAdminSeoSearchAnalyticsRoute,
@@ -1274,6 +1408,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RobotsTxtRoute: RobotsTxtRoute,
   SitemapXmlRoute: SitemapXmlRoute,
   ApiPublicCheckoutRoute: ApiPublicCheckoutRoute,

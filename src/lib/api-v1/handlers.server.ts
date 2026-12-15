@@ -41,7 +41,7 @@ import { SYSTEM_CHECK_COMPONENTS } from "./contract";
 export const APP_VERSION = "1.0.0";
 
 const PRODUCT_COLUMNS =
-  "id, code, name, slug, subtitle, description, badge, category, price, vat_rate, stock, images, card_image, passport_code, specs, colors, sizes, weight_kg, mood, pack_items, passport_service, passport_role, materials, care_instructions, product_story, warranty_info, blueprint, position";
+  "id, code, name, slug, subtitle, description, badge, category, price, vat_rate, stock, images, card_image, passport_code, specs, song_title, song_artist, song_artwork_url, song_url, weight_kg, mood, pack_items, passport_service, passport_role, materials, care_instructions, product_story, warranty_info, blueprint, position";
 
 type ProductRow = {
   price: number | string;
@@ -75,6 +75,18 @@ function parse<T extends z.ZodTypeAny>(schema: T, payload: unknown): z.infer<T> 
 
 /* -------------------------------- products -------------------------------- */
 
+const BUILT_IN_CATEGORIES = ["system", "carry", "luggage"];
+
+/** Live list of product categories (the enum can grow); falls back to the built-in three. */
+async function categoryNames(): Promise<string[]> {
+  const { data, error } = await supabaseAdmin.rpc("list_product_categories");
+  return !error && Array.isArray(data) && data.length > 0 ? data : BUILT_IN_CATEGORIES;
+}
+
+export async function listCategories(): Promise<{ items: string[] }> {
+  return { items: await categoryNames() };
+}
+
 export async function listProducts(url: URL): Promise<ProductListResult> {
   const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50), 1), 100);
   const offset = Math.max(Number(url.searchParams.get("offset") ?? 0), 0);
@@ -84,15 +96,13 @@ export async function listProducts(url: URL): Promise<ProductListResult> {
 
   let query = supabaseAdmin
     .from("products")
-    .select(PRODUCT_COLUMNS, { count: "exact" })
+    .select(PRODUCT_COLUMNS)
     .eq("is_published", true)
     .is("deleted_at", null)
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: false })
-    .range(offset, offset + limit - 1);
+    .order("created_at", { ascending: false });
 
   if (category && category !== "all") {
-    if (!["system", "carry", "luggage"].includes(category)) {
+    if (!(await categoryNames()).includes(category)) {
       throw badRequest("Unknown category", { category });
     }
     query = query.eq("category", category as "system");
@@ -103,12 +113,22 @@ export async function listProducts(url: URL): Promise<ProductListResult> {
   }
   if (inStock === "true") query = query.gt("stock", 0);
 
-  const { data, error, count } = await query;
+  const { data, error } = await query;
   if (error) throw new Error(error.message);
 
+  // Priority 1, 2, 3… first; unranked (0) last. Sorted here (not in SQL) so
+  // unranked products don't jump ahead; the catalogue is small enough to page
+  // in memory.
+  const rows = (data ?? []) as unknown as Array<ProductRow & { position: number }>;
+  rows.sort((a, b) => {
+    const pa = a.position > 0 ? a.position : Infinity;
+    const pb = b.position > 0 ? b.position : Infinity;
+    return pa === pb ? 0 : pa < pb ? -1 : 1;
+  });
+
   return {
-    items: (data ?? []).map((row) => toPublicProduct(row as unknown as ProductRow)),
-    total: count ?? 0,
+    items: rows.slice(offset, offset + limit).map((row) => toPublicProduct(row)),
+    total: rows.length,
     limit,
     offset,
   };
@@ -949,6 +969,35 @@ export async function trackProductView(body: Record<string, unknown>) {
   return { tracked: true };
 }
 
+const PAGE_TYPES = ["home", "shop", "product", "checkout", "journal", "info", "other"];
+
+/** One page visit (or a later chunk of the same visit): time on page + scroll depth. */
+export async function trackPageVisit(body: Record<string, unknown>) {
+  const clamp = (v: unknown, max: number) => Math.min(max, Math.max(0, Math.round(Number(v) || 0)));
+  const text = (v: unknown, max: number) => (v ? String(v).slice(0, max) : null);
+  const pageType = PAGE_TYPES.includes(String(body["page_type"])) ? String(body["page_type"]) : "other";
+  const device = ["mobile", "tablet", "desktop"].includes(String(body["device"])) ? String(body["device"]) : null;
+  const productId = String(body["product_id"] ?? "");
+  const visitId = text(body["visit_id"], 64);
+  const sessionId = text(body["session_id"], 64);
+  if (!visitId || !sessionId) throw badRequest("visit_id and session_id are required");
+
+  const { error } = await db.from("page_visits").insert({
+    visit_id: visitId,
+    session_id: sessionId,
+    page_type: pageType,
+    path: text(body["path"], 200) ?? "/",
+    product_id: /^[0-9a-f-]{36}$/i.test(productId) ? productId : null,
+    seconds: clamp(body["seconds"], 3600),
+    max_scroll: clamp(body["max_scroll"], 100),
+    referrer: text(body["referrer"], 300),
+    device,
+    country_code: text(body["country_code"], 2),
+  });
+  if (error) throw new Error(error.message);
+  return { tracked: true };
+}
+
 export async function trackSearch(body: Record<string, unknown>) {
   const { error } = await db.from("search_logs").insert({
     query: String(body["query"] ?? ""),
@@ -1074,7 +1123,7 @@ export async function getFaqItems(url: URL) {
 export async function getPublicHomepage() {
   const { data, error } = await db
     .from("cms_homepage")
-    .select("hero_slides, featured_product_ids, homepage_reviews_count")
+    .select("*")
     .eq("singleton", true)
     .maybeSingle();
   if (error) throw new Error(error.message);
@@ -1100,6 +1149,8 @@ export async function getPublicHomepage() {
     hero_slides: data?.hero_slides ?? [],
     reviews_count: data?.homepage_reviews_count ?? 8,
     featured_products,
+    // Editable in the admin under Content → Find Your Object (null until saved).
+    matcher: (data as { matcher?: unknown } | null)?.matcher ?? null,
   };
 }
 
@@ -1214,12 +1265,17 @@ export async function getReviewStats(url: URL) {
   };
 
   if (!productId) {
-    const { data: paidOrders } = await supabaseAdmin
+    // Same definition as Analytics: any real (non-cancelled, non-deleted)
+    // order counts — not only 'paid', which no order can reach until a payment
+    // gateway is wired up.
+    const { data: placedOrders } = await supabaseAdmin
       .from("orders")
       .select("customer_email")
-      .eq("payment_status", "paid")
+      .neq("status", "cancelled")
       .is("deleted_at", null);
-    result["happy_customers_count"] = new Set((paidOrders ?? []).map((o) => o.customer_email)).size;
+    result["happy_customers_count"] = new Set(
+      (placedOrders ?? []).map((o) => o.customer_email?.toLowerCase()),
+    ).size;
   }
 
   return result;
