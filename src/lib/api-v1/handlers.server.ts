@@ -1202,6 +1202,43 @@ async function pollResults(userId: string | null) {
   };
 }
 
+/* ─── Passport stamps (synced per signed-in user) ───────────────────────── */
+
+const STAMP_IDS = ["boarded", "insider", "navigator", "packer", "curator", "voice", "tracker", "critic", "explorer", "firstflight"];
+
+async function stampMap(userId: string) {
+  const { data, error } = await db.from("passport_stamps").select("stamp_id, earned_at").eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  return Object.fromEntries((data ?? []).map((r: { stamp_id: string; earned_at: string }) => [r.stamp_id, r.earned_at]));
+}
+
+export async function getPassport(request: Request) {
+  const userId = await userFromRequest(request);
+  if (!userId) throw new HttpError(401, "unauthorized", "Log in to view your passport");
+  return { stamps: await stampMap(userId) };
+}
+
+export async function savePassportStamps(payload: unknown, request: Request) {
+  const userId = await userFromRequest(request);
+  if (!userId) throw new HttpError(401, "unauthorized", "Log in to collect stamps");
+  const input = parse(
+    z.object({ stamps: z.record(z.string(), z.string()).default({}) }),
+    payload,
+  );
+  const rows = Object.entries(input.stamps)
+    .filter(([id]) => STAMP_IDS.includes(id))
+    .map(([stamp_id, at]) => ({
+      user_id: userId,
+      stamp_id,
+      earned_at: Number.isNaN(Date.parse(at)) ? new Date().toISOString() : new Date(at).toISOString(),
+    }));
+  if (rows.length) {
+    const { error } = await db.from("passport_stamps").upsert(rows, { onConflict: "user_id,stamp_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
+  return { stamps: await stampMap(userId) };
+}
+
 export async function getPoll(request: Request) {
   return pollResults(await userFromRequest(request));
 }
@@ -1212,7 +1249,7 @@ export async function votePoll(payload: unknown, request: Request) {
   const input = parse(z.object({ option_id: z.string().trim().min(1).max(80) }), payload);
   const { options } = await pollOptions();
   if (!options.some((o) => o.id === input.option_id)) throw new HttpError(400, "validation_error", "Unknown option");
-  const { error } = await supabaseAdmin
+  const { error } = await db
     .from("poll_votes")
     .upsert({ user_id: userId, option_id: input.option_id }, { onConflict: "user_id" });
   if (error) throw new Error(error.message);
