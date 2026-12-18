@@ -135,6 +135,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/admin/cms/homepage", label: "Homepage" },
       { to: "/admin/cms/announcements", label: "Announcement" },
       { to: "/admin/cms/find-your-object", label: "Find Your Object" },
+      { to: "/admin/cms/studio", label: "Studio & Community" },
       { to: "/admin/cms/journal", label: "Journal" },
       { to: "/admin/cms/faq", label: "FAQ" },
     ],

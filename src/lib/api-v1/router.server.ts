@@ -76,6 +76,11 @@ export async function dispatch(request: Request, path: string): Promise<Response
         return fail(404, "not_found", `Unknown endpoint /newsletter/${second}`);
       }
 
+      case "poll":
+        if (method === "GET") return ok(await h.getPoll(request));
+        if (method === "POST") return ok(await h.votePoll(await body(request), request), 201);
+        return methodNotAllowed(method);
+
       case "contact":
         if (method !== "POST") return methodNotAllowed(method);
         return ok(await h.submitContact(await body(request)), 201);

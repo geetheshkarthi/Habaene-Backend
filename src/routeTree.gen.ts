@@ -64,6 +64,7 @@ import { Route as AuthenticatedAdminCmsJournalRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminCmsMediaRouteImport } from './routes/_authenticated/admin/cms/media'
 import { Route as AuthenticatedAdminCmsNavigationRouteImport } from './routes/_authenticated/admin/cms/navigation'
 import { Route as AuthenticatedAdminCmsPagesRouteImport } from './routes/_authenticated/admin/cms/pages'
+import { Route as AuthenticatedAdminCmsStudioRouteImport } from './routes/_authenticated/admin/cms/studio'
 import { Route as AuthenticatedAdminInsightsPagesRouteImport } from './routes/_authenticated/admin/insights/pages'
 import { Route as AuthenticatedAdminInsightsProductsRouteImport } from './routes/_authenticated/admin/insights/products'
 import { Route as AuthenticatedAdminInsightsVisitorsRouteImport } from './routes/_authenticated/admin/insights/visitors'
@@ -388,6 +389,12 @@ const AuthenticatedAdminCmsPagesRoute =
     path: '/cms/pages',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminCmsStudioRoute =
+  AuthenticatedAdminCmsStudioRouteImport.update({
+    id: '/cms/studio',
+    path: '/cms/studio',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminInsightsPagesRoute =
   AuthenticatedAdminInsightsPagesRouteImport.update({
     id: '/insights/pages',
@@ -484,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/cms/studio': typeof AuthenticatedAdminCmsStudioRoute
   '/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
   '/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
   '/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
@@ -546,6 +554,7 @@ export interface FileRoutesByTo {
   '/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/admin/cms/studio': typeof AuthenticatedAdminCmsStudioRoute
   '/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
   '/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
   '/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
@@ -611,6 +620,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/cms/media': typeof AuthenticatedAdminCmsMediaRoute
   '/_authenticated/admin/cms/navigation': typeof AuthenticatedAdminCmsNavigationRoute
   '/_authenticated/admin/cms/pages': typeof AuthenticatedAdminCmsPagesRoute
+  '/_authenticated/admin/cms/studio': typeof AuthenticatedAdminCmsStudioRoute
   '/_authenticated/admin/insights/pages': typeof AuthenticatedAdminInsightsPagesRoute
   '/_authenticated/admin/insights/products': typeof AuthenticatedAdminInsightsProductsRoute
   '/_authenticated/admin/insights/visitors': typeof AuthenticatedAdminInsightsVisitorsRoute
@@ -676,6 +686,7 @@ export interface FileRouteTypes {
     | '/admin/cms/media'
     | '/admin/cms/navigation'
     | '/admin/cms/pages'
+    | '/admin/cms/studio'
     | '/admin/insights/pages'
     | '/admin/insights/products'
     | '/admin/insights/visitors'
@@ -738,6 +749,7 @@ export interface FileRouteTypes {
     | '/admin/cms/media'
     | '/admin/cms/navigation'
     | '/admin/cms/pages'
+    | '/admin/cms/studio'
     | '/admin/insights/pages'
     | '/admin/insights/products'
     | '/admin/insights/visitors'
@@ -802,6 +814,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/cms/media'
     | '/_authenticated/admin/cms/navigation'
     | '/_authenticated/admin/cms/pages'
+    | '/_authenticated/admin/cms/studio'
     | '/_authenticated/admin/insights/pages'
     | '/_authenticated/admin/insights/products'
     | '/_authenticated/admin/insights/visitors'
@@ -1214,6 +1227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCmsPagesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cms/studio': {
+      id: '/_authenticated/admin/cms/studio'
+      path: '/cms/studio'
+      fullPath: '/admin/cms/studio'
+      preLoaderRoute: typeof AuthenticatedAdminCmsStudioRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/insights/pages': {
       id: '/_authenticated/admin/insights/pages'
       path: '/insights/pages'
@@ -1309,6 +1329,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminCmsMediaRoute: typeof AuthenticatedAdminCmsMediaRoute
   AuthenticatedAdminCmsNavigationRoute: typeof AuthenticatedAdminCmsNavigationRoute
   AuthenticatedAdminCmsPagesRoute: typeof AuthenticatedAdminCmsPagesRoute
+  AuthenticatedAdminCmsStudioRoute: typeof AuthenticatedAdminCmsStudioRoute
   AuthenticatedAdminInsightsPagesRoute: typeof AuthenticatedAdminInsightsPagesRoute
   AuthenticatedAdminInsightsProductsRoute: typeof AuthenticatedAdminInsightsProductsRoute
   AuthenticatedAdminInsightsVisitorsRoute: typeof AuthenticatedAdminInsightsVisitorsRoute
@@ -1375,6 +1396,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminCmsMediaRoute: AuthenticatedAdminCmsMediaRoute,
     AuthenticatedAdminCmsNavigationRoute: AuthenticatedAdminCmsNavigationRoute,
     AuthenticatedAdminCmsPagesRoute: AuthenticatedAdminCmsPagesRoute,
+    AuthenticatedAdminCmsStudioRoute: AuthenticatedAdminCmsStudioRoute,
     AuthenticatedAdminInsightsPagesRoute: AuthenticatedAdminInsightsPagesRoute,
     AuthenticatedAdminInsightsProductsRoute:
       AuthenticatedAdminInsightsProductsRoute,

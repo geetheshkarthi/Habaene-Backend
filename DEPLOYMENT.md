@@ -129,3 +129,6 @@ Every response must carry the `{ success, data }` / `{ success, error }` envelop
   API needs a business account.
 - **Conversion funnel / active carts** — requires the storefront to emit session events.
 - **Sentry / CI** — platform-level; backups, HTTPS and deploys are handled by the hosting layer.
+
+## Mailchimp (optional)
+Set `MAILCHIMP_API_KEY` (e.g. `xxxx-us21`) and `MAILCHIMP_LIST_ID` as Worker secrets; newsletter subscribe/unsubscribe then sync to that audience. Run `supabase/migrations/20261218000000_studio_poll.sql` for the Studio & Community admin page and the poll.

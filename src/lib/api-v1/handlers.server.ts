@@ -13,12 +13,13 @@ import {
   orderInputSchema,
   priceCart,
 } from "@/lib/checkout.server";
+import { mailchimpSubscribe, mailchimpUnsubscribe } from "@/lib/mailchimp.server";
 import { newsletterWelcomeEmail, sendEmail, contactFormEmail } from "@/lib/email.server";
 import { StripeNotConfiguredError } from "@/lib/stripe.server";
 import { RazorpayNotConfiguredError } from "@/lib/razorpay.server";
 import { SliceNotConfiguredError } from "@/lib/slice.server";
 import { LOG_EVENTS, logEvent } from "@/lib/logger.server";
-import { badRequest, conflict, notFound, unavailable } from "./response";
+import { badRequest, conflict, HttpError, notFound, unavailable } from "./response";
 import type {
   CheckoutSessionResult,
   ContactResult,
@@ -420,6 +421,12 @@ export async function subscribeNewsletter(
   if (error) throw new Error(error.message);
 
   try {
+    await mailchimpSubscribe(email, input.source);
+  } catch (e) {
+    await logEvent(LOG_EVENTS.emailSent, { level: "warn", message: "Mailchimp sync failed", context: { to: email, error: String(e) } });
+  }
+
+  try {
     const settings = await getStoreSettings();
     const mail = newsletterWelcomeEmail(email, legalFooter(settings));
     await sendEmail({ to: email, ...mail });
@@ -456,6 +463,7 @@ export async function unsubscribeNewsletter(payload: unknown): Promise<Newslette
     : await query.eq("email", input.email!.toLowerCase()).select("email").maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw notFound("No active subscription found");
+  await mailchimpUnsubscribe(data.email).catch(() => {});
   return { email: data.email, subscribed: false };
 }
 
@@ -1151,7 +1159,64 @@ export async function getPublicHomepage() {
     featured_products,
     // Editable in the admin under Content → Find Your Object (null until saved).
     matcher: (data as { matcher?: unknown } | null)?.matcher ?? null,
+    // Editable in the admin under Content → Studio & Community (null until saved).
+    studio: (data as { studio?: unknown } | null)?.studio ?? null,
   };
+}
+
+/* ─── Community poll (one vote per signed-in user) ──────────────────────── */
+
+type PollOption = { id: string; label: string };
+
+async function pollOptions(): Promise<{ question: string; options: PollOption[] }> {
+  const { data } = await db.from("cms_homepage").select("*").eq("singleton", true).maybeSingle();
+  const poll = ((data as { studio?: { poll?: { question?: string; options?: PollOption[] } } } | null)?.studio?.poll) ?? {};
+  return { question: poll.question ?? "", options: Array.isArray(poll.options) ? poll.options : [] };
+}
+
+async function userFromRequest(request: Request): Promise<string | null> {
+  const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  return error ? null : (data.user?.id ?? null);
+}
+
+async function pollResults(userId: string | null) {
+  const { question, options } = await pollOptions();
+  const { data: rows } = await db.from("poll_votes").select("option_id, user_id");
+  const counts = new Map<string, number>();
+  let mine: string | null = null;
+  for (const r of rows ?? []) {
+    counts.set(r.option_id, (counts.get(r.option_id) ?? 0) + 1);
+    if (userId && r.user_id === userId) mine = r.option_id;
+  }
+  const total = options.reduce((n, o) => n + (counts.get(o.id) ?? 0), 0);
+  return {
+    question,
+    total,
+    my_vote: mine,
+    options: options.map((o) => {
+      const votes = counts.get(o.id) ?? 0;
+      return { id: o.id, label: o.label, votes, percent: total ? Math.round((votes / total) * 100) : 0 };
+    }),
+  };
+}
+
+export async function getPoll(request: Request) {
+  return pollResults(await userFromRequest(request));
+}
+
+export async function votePoll(payload: unknown, request: Request) {
+  const userId = await userFromRequest(request);
+  if (!userId) throw new HttpError(401, "unauthorized", "Log in to vote");
+  const input = parse(z.object({ option_id: z.string().trim().min(1).max(80) }), payload);
+  const { options } = await pollOptions();
+  if (!options.some((o) => o.id === input.option_id)) throw new HttpError(400, "validation_error", "Unknown option");
+  const { error } = await supabaseAdmin
+    .from("poll_votes")
+    .upsert({ user_id: userId, option_id: input.option_id }, { onConflict: "user_id" });
+  if (error) throw new Error(error.message);
+  return pollResults(userId);
 }
 
 /* ─── Journal ───────────────────────────────────────────────────────────── */
