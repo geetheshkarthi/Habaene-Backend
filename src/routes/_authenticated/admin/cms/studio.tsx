@@ -33,9 +33,17 @@ interface Studio {
   donate_url: string;
 }
 
+/** The four pages the site shows until something is saved, so they can be edited rather than retyped. */
+const CURRENT_PAGES: NotebookPage[] = [
+  { category: "DESIGN", title: "WHY WE DESIGNED THE X1 AROUND REPAIRABILITY FIRST", body: "Most luggage is designed to be replaced. We started from the opposite assumption - and it changed everything about how the X1 is constructed.", note: "Built to be repaired, not replaced.", image: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&q=80&w=200", link: "blog.html" },
+  { category: "CULTURE", title: "THE MIGRANT ACCELERATOR AND THE BIRTH OF HABÄNE", body: "How a programme for founders who move between worlds gave us the space to ask better questions about what travel gear should be.", note: "Between places, better perspective.", image: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&q=80&w=200", link: "blog.html" },
+  { category: "ENGINEERING", title: "GERMAN ENGINEERING DISCIPLINE APPLIED TO A TRAVEL SYSTEM", body: "What happens when you apply automotive engineering thinking to everyday carry? We found out - and the answer is the M1 power module.", note: "Precision in the details.", image: "", link: "blog.html" },
+  { category: "SUSTAINABILITY", title: "A COMMITMENT TO THE PLANET FOR FUTURE GENERATIONS", body: "Every component of our luggage is carefully sourced from recycled materials, ensuring that your travel footprint is as light as possible.", note: "Recycled materials only.", image: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=200", link: "blog.html" },
+];
+
 const uid = () => Math.random().toString(36).slice(2, 9);
 const EMPTY: Studio = {
-  notebook: [],
+  notebook: CURRENT_PAGES,
   poll: {
     question: "Which principle should we never compromise on?",
     options: ["Repairability", "Material Quality", "Lifetime Durability", "Sustainability", "Simplicity", "Lightweight"].map((l) => ({ id: uid(), label: l })),
@@ -103,7 +111,7 @@ function StudioEditor() {
   const save = useMutation({
     mutationFn: () => updateHomepage({ studio: form } as never),
     onSuccess: () => {
-      toast.success("Saved — the homepage is updated");
+      toast.success("Saved — the website is updated");
       qc.invalidateQueries({ queryKey: ["cms", "homepage"] });
     },
     onError: (e: Error) =>
@@ -136,7 +144,7 @@ function StudioEditor() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Studio & Community" description="Notebook pages, community poll, social links and the support button on the homepage." />
+      <PageHeader title="Studio & Community" description="Notebook pages (community page and website page), community poll, social links and the support button." />
 
       <Section title="Notebook pages" hint="Shown in the 'What we are thinking about' book. Each page: category, title, text, handwritten note and a small photo.">
         {form.notebook.map((p, i) => (
