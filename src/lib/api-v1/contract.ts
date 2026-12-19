@@ -219,6 +219,9 @@ export interface PublicStoreSettings {
   company_name: string;
   support_email: string;
   support_phone: string;
+  /** Set when the payment is taken in the shopper's currency rather than EUR. */
+  charge_currency?: string;
+  charge_total?: number;
   currency: string;
   vat_rate: number;
   shipping_cost: number;

@@ -599,7 +599,14 @@ function OrdersPage() {
                     </div>
                     <div className="flex justify-between font-medium">
                       <dt>Total</dt>
-                      <dd>{money(selected.total)}</dd>
+                      <dd>{money(selected.total)}
+                        {(selected as { charge_currency?: string }).charge_currency ? (
+                          <span className="block text-xs text-muted-foreground">
+                            Charged {(selected as { charge_currency?: string }).charge_currency}{" "}
+                            {(selected as { charge_total?: number }).charge_total}
+                          </span>
+                        ) : null}
+                      </dd>
                     </div>
                   </dl>
                 </section>

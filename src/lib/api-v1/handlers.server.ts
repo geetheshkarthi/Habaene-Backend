@@ -274,6 +274,9 @@ export async function createCheckout(payload: unknown): Promise<CheckoutSessionR
       vat_amount: result.vat_amount,
       total: result.total,
       currency: result.currency,
+      ...("charge_currency" in result
+        ? { charge_currency: result.charge_currency, charge_total: result.charge_total }
+        : {}),
       support_email: result.support_email,
     };
   } catch (error) {
@@ -1212,10 +1215,24 @@ async function stampMap(userId: string) {
   return Object.fromEntries((data ?? []).map((r: { stamp_id: string; earned_at: string }) => [r.stamp_id, r.earned_at]));
 }
 
+/** The customer's permanent passport number, issued the first time it is asked for. */
+async function memberCard(userId: string): Promise<{ number: string; issued_at: string } | null> {
+  const read = () => db.from("passport_members").select("member_number, issued_at").eq("user_id", userId).maybeSingle();
+  let { data, error } = await read();
+  // A second attempt covers the rare case of drawing a number that is already taken.
+  for (let attempt = 0; !data && !error && attempt < 2; attempt++) {
+    const digits = crypto.getRandomValues(new Uint32Array(2));
+    const member_number = Array.from(digits, (v) => String(v % 100000).padStart(5, "0")).join("");
+    await db.from("passport_members").upsert({ user_id: userId, member_number }, { onConflict: "user_id", ignoreDuplicates: true });
+    ({ data, error } = await read());
+  }
+  return data ? { number: data.member_number, issued_at: data.issued_at } : null;
+}
+
 export async function getPassport(request: Request) {
   const userId = await userFromRequest(request);
   if (!userId) throw new HttpError(401, "unauthorized", "Log in to view your passport");
-  return { stamps: await stampMap(userId) };
+  return { member: await memberCard(userId), stamps: await stampMap(userId) };
 }
 
 export async function savePassportStamps(payload: unknown, request: Request) {

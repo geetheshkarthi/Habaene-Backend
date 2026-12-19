@@ -79,6 +79,8 @@ export interface OrderEmailData {
   vat_amount: number;
   total: number;
   currency: string;
+  charge_currency?: string | null;
+  charge_total?: number;
 }
 
 export interface LegalFooter {
@@ -107,6 +109,7 @@ function totals(o: OrderEmailData): string {
     ${line("Shipping", o.shipping_cost > 0 ? eur(o.shipping_cost) : "Free")}
     ${line("Incl. VAT", eur(o.vat_amount))}
     ${line("<strong>Total</strong>", `<strong>${eur(o.total)}</strong>`)}
+    ${o.charge_currency ? line("Charged to you", new Intl.NumberFormat("en", { style: "currency", currency: o.charge_currency }).format(o.charge_total ?? 0)) : ""}
   </table>`;
 }
 

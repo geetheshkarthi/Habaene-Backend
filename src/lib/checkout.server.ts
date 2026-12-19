@@ -9,6 +9,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
 import { LOG_EVENTS, logEvent } from "./logger.server";
 import { createCheckoutSession, stripeRequest, type StripeEvent } from "./stripe.server";
+import { fromMinor, getRate, toMinor } from "./fx.server";
 import {
   createOrder as createRazorpayOrder,
   refundPayment as refundRazorpayPayment,
@@ -66,6 +67,8 @@ export const checkoutSchema = orderInputSchema.extend({
   success_url: z.string().url().max(500),
   cancel_url: z.string().url().max(500),
   payment_provider: paymentProviderSchema.default("stripe"),
+  /** The shopper's display currency. Stripe charges in it when possible. */
+  currency: z.string().trim().toUpperCase().length(3).optional(),
 });
 
 export type OrderInput = z.infer<typeof orderInputSchema>;
@@ -370,26 +373,55 @@ export async function startCheckout(input: CheckoutInput) {
   const discountRatio =
     priced.subtotal > 0 ? (priced.subtotal - priced.discount_amount) / priced.subtotal : 1;
 
+  const lines = priced.lines.map((l) => ({
+    name: l.product_name,
+    ...(descriptionOf(l) ? { description: descriptionOf(l) } : {}),
+    quantity: l.quantity,
+    // Discount is spread proportionally so the Stripe total matches ours.
+    eur: l.unit_price * discountRatio,
+  }));
+
+  // Charge in the shopper's currency, but only once what will be charged is saved on the order
+  // (refunds depend on it). Otherwise charge in EUR.
+  let currency = "EUR";
+  let rate = 1;
+  let charged: { charge_currency: string; charge_total: number } | null = null;
+  if (input.currency && input.currency !== "EUR") {
+    const wanted = input.currency;
+    const fx = await getRate(wanted);
+    if (fx) {
+      const minor = lines.reduce(
+        (sum, l) => sum + toMinor(l.eur, wanted, fx) * l.quantity,
+        toMinor(priced.shipping_cost, wanted, fx),
+      );
+      const record = { charge_currency: wanted, charge_total: fromMinor(minor, wanted) };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error } = await (supabaseAdmin as any)
+        .from("orders")
+        .update({ ...record, fx_rate: fx })
+        .eq("id", order.id);
+      if (!error) {
+        currency = wanted;
+        rate = fx;
+        charged = record;
+      }
+    }
+  }
+
   const session = await createCheckoutSession({
-    currency: "eur",
+    currency,
     customerEmail: input.email,
     successUrl: input.success_url,
     cancelUrl: input.cancel_url,
     metadata: { order_id: order.id, order_number: order.order_number },
-    shippingCents: Math.round(priced.shipping_cost * 100),
-    discountCents: Math.round(priced.discount_amount * 100),
-    lineItems: priced.lines.map((l) => ({
-      name: l.product_name,
-      ...(descriptionOf(l) ? { description: descriptionOf(l) } : {}),
-      quantity: l.quantity,
-      // Discount is spread proportionally so the Stripe total matches ours.
-      amountCents: Math.round(l.unit_price * discountRatio * 100),
-    })),
+    shippingCents: toMinor(priced.shipping_cost, currency, rate),
+    discountCents: toMinor(priced.discount_amount, currency, rate),
+    lineItems: lines.map(({ eur, ...l }) => ({ ...l, amountCents: toMinor(eur, currency, rate) })),
   });
 
   await supabaseAdmin.from("orders").update({ stripe_session_id: session.id }).eq("id", order.id);
 
-  return { ...totals, checkout_url: session.url };
+  return { ...totals, ...charged, checkout_url: session.url };
 }
 
 /** Which order column stores a given provider's payment reference id. */
@@ -484,6 +516,8 @@ export async function fulfilOrder(
     vat_amount: Number(order.vat_amount),
     total: Number(order.total),
     currency: order.currency,
+    charge_currency: (order as { charge_currency?: string | null }).charge_currency ?? null,
+    charge_total: Number((order as { charge_total?: number | null }).charge_total ?? 0),
   };
   const mail = orderConfirmationEmail(emailData, legalFooter(settings));
   await sendEmail({ to: order.customer_email, ...mail });
@@ -619,7 +653,7 @@ export async function handleSliceEvent(event: SliceEvent) {
 export async function refundOrder(orderId: string, amount?: number) {
   const { data: order } = await supabaseAdmin
     .from("orders")
-    .select("payment_method, payment_intent_id, razorpay_payment_id, slice_payment_id, total")
+    .select("*")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) throw new Error("Order not found");
@@ -635,9 +669,16 @@ export async function refundOrder(orderId: string, amount?: number) {
     await refundSlicePayment(order.slice_payment_id, amountCents);
   } else {
     if (!order.payment_intent_id) throw new Error("This order has no Stripe payment to refund");
+    const paid = order as { charge_currency?: string | null; fx_rate?: number | null };
+    let refundMinor: number | undefined = amountCents;
+    if (paid.charge_currency && paid.charge_currency !== "EUR") {
+      // Leaving the amount out refunds the whole payment, with no rounding difference.
+      const partial = amount != null && amount < Number(order.total);
+      refundMinor = partial ? toMinor(amount, paid.charge_currency, Number(paid.fx_rate)) : undefined;
+    }
     await stripeRequest("/refunds", {
       payment_intent: order.payment_intent_id,
-      amount: amountCents,
+      amount: refundMinor,
     });
   }
 
