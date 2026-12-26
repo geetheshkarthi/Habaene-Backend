@@ -180,7 +180,7 @@ export function newsletterWelcomeEmail(email: string, legal: LegalFooter) {
     subject: "Welcome to the Habané list",
     html: layout(
       "You're on the list",
-      `<p style="font-size:14px;line-height:1.7">Thank you for subscribing with ${email}. You will hear from us only when there is something worth saying.</p>`,
+      `<p style="font-size:14px;line-height:1.7">Thank you for signing up with ${email}. Please open the confirmation email we are sending separately and click the link in it. Once you have confirmed, you will hear from us only when there is something worth saying.</p>`,
       `${legal.legal_company_name} · ${legal.support_email}<br/>You can unsubscribe at any time by replying to this email.`,
     ),
   };
