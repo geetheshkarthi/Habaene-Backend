@@ -31,6 +31,7 @@ interface Studio {
   social: { platform: string; url: string }[];
   reels: string[];
   donate_url: string;
+  donate_monthly_url?: string;
 }
 
 /** The four pages the site shows until something is saved, so they can be edited rather than retyped. */
@@ -56,6 +57,7 @@ const EMPTY: Studio = {
   ],
   reels: [],
   donate_url: "",
+  donate_monthly_url: "",
 };
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -196,7 +198,8 @@ function StudioEditor() {
         <div><Label>Reel URLs (one per line)</Label>
           <textarea className="min-h-[90px] w-full rounded-md border border-border bg-background p-2 text-sm" value={form.reels.join("\n")} onChange={(e) => setForm((f) => ({ ...f, reels: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) }))} />
         </div>
-        <div><Label>Donate / support link</Label><Input value={form.donate_url} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, donate_url: e.target.value }))} /></div>
+        <div><Label>Support us link (one-time)</Label><Input value={form.donate_url} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, donate_url: e.target.value }))} /></div>
+        <div><Label>Support monthly link (optional)</Label><Input value={form.donate_monthly_url ?? ""} placeholder="https://" onChange={(e) => setForm((f) => ({ ...f, donate_monthly_url: e.target.value }))} /></div>
       </Section>
 
       <Button onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>

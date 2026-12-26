@@ -4,6 +4,7 @@
  */
 import { LOG_EVENTS, logEvent } from "@/lib/logger.server";
 import * as h from "./handlers.server";
+import { getReels, getReelThumbnail } from "@/lib/instagram.server";
 import { fail, HttpError, ok, preflight } from "./response";
 
 async function body(request: Request): Promise<unknown> {
@@ -80,6 +81,16 @@ export async function dispatch(request: Request, path: string): Promise<Response
         if (method === "GET") return ok(await h.getPassport(request));
         if (method === "POST") return ok(await h.savePassportStamps(await body(request), request));
         return methodNotAllowed(method);
+
+      case "reels": {
+        if (method !== "GET") return methodNotAllowed(method);
+        if (second === "image") {
+          const image = await getReelThumbnail(segments[2] ?? "");
+          return image ?? fail(404, "not_found", "No such reel image");
+        }
+        // Cached for a few minutes at the edge and in browsers; the server keeps its own 30 minute copy.
+        return ok(await getReels(), 200, { "Cache-Control": "public, max-age=300" });
+      }
 
       case "poll":
         if (method === "GET") return ok(await h.getPoll(request));
