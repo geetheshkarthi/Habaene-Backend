@@ -641,7 +641,8 @@ export async function healthCheck(): Promise<HealthResult> {
             ? {}
             : { message: "RAZORPAY_WEBHOOK_SECRET is missing" }),
         }
-      : { status: "not_configured", message: "RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET is missing" };
+      : // Razorpay is optional: not being set up is fine. Half set up (keys but no webhook secret) still warns above.
+        { status: "ok", message: "Razorpay is not in use" };
 
   checks.slice =
     process.env["SLICE_API_KEY"] && process.env["SLICE_API_SECRET"]
