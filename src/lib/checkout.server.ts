@@ -318,6 +318,24 @@ export async function createOrderRecord(
   return order;
 }
 
+/** Fixed rupee prices set in the admin, by product id. Empty when none are set or the column does not exist yet. */
+export async function inrPrices(ids: string[]): Promise<Map<string, number>> {
+  const map = new Map<string, number>();
+  if (!ids.length) return map;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data, error } = await (supabaseAdmin as any).from("products").select("id, price_inr").in("id", ids);
+    if (error) return map;
+    for (const r of (data ?? []) as Array<{ id: string; price_inr: number | string | null }>) {
+      const v = Number(r.price_inr);
+      if (r.price_inr != null && Number.isFinite(v) && v > 0) map.set(r.id, v);
+    }
+  } catch {
+    // No rupee prices available: everything is converted from euros.
+  }
+  return map;
+}
+
 /** Create a pending order + its items, then open a payment session with the chosen provider. */
 export async function startCheckout(input: CheckoutInput) {
   const priced = await priceCart(input);
@@ -340,9 +358,28 @@ export async function startCheckout(input: CheckoutInput) {
   };
 
   if (provider === "razorpay") {
+    // Razorpay charges in rupees: the admin's fixed rupee price for a product, otherwise its euro price converted.
+    const fx = await getRate("INR");
+    if (!fx) throw new Error("Razorpay payments are unavailable right now");
+    const fixed = await inrPrices(priced.lines.map((l) => l.product_id));
+    const ratio = priced.subtotal > 0 ? (priced.subtotal - priced.discount_amount) / priced.subtotal : 1;
+    const itemsInr = priced.lines.reduce((sum, l) => {
+      const unit = fixed.get(l.product_id) ?? l.unit_price * fx;
+      return sum + Math.round(unit * ratio) * l.quantity;
+    }, 0);
+    const totalInr = itemsInr + Math.round(priced.shipping_cost * fx);
+
+    // Save what will be charged before the customer can pay (refunds and the payment check depend on it).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: saveError } = await (supabaseAdmin as any)
+      .from("orders")
+      .update({ charge_currency: "INR", charge_total: totalInr, fx_rate: fx })
+      .eq("id", order.id);
+    if (saveError) throw new Error(saveError.message);
+
     const rpOrder = await createRazorpayOrder({
-      amountCents: Math.round(priced.total * 100),
-      currency: "EUR",
+      amountCents: totalInr * 100,
+      currency: "INR",
       receipt: order.order_number,
       notes: { order_id: order.id, order_number: order.order_number },
     });
@@ -352,6 +389,10 @@ export async function startCheckout(input: CheckoutInput) {
       checkout_url: null,
       razorpay_order_id: rpOrder.id,
       razorpay_key_id: process.env["RAZORPAY_KEY_ID"] ?? "",
+      razorpay_amount: totalInr * 100,
+      razorpay_currency: "INR",
+      charge_currency: "INR",
+      charge_total: totalInr,
     };
   }
 
@@ -603,6 +644,25 @@ export async function handleRazorpayEvent(event: RazorpayEvent) {
       const orderId = notes["order_id"];
       const paymentId = typeof payment?.["id"] === "string" ? (payment["id"] as string) : null;
       if (!orderId) return { handled: false };
+      // Only mark an order paid when the captured amount and currency are what we asked for.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: expected } = await (supabaseAdmin as any)
+        .from("orders")
+        .select("charge_currency, charge_total")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (expected?.charge_currency === "INR") {
+        const wanted = Math.round(Number(expected.charge_total) * 100);
+        if (Number(payment?.["amount"]) !== wanted || String(payment?.["currency"]) !== "INR") {
+          await logEvent(LOG_EVENTS.paymentFailed, {
+            level: "error",
+            message: "Razorpay payment does not match the order amount",
+            orderId,
+            context: { expected_paise: wanted, got_paise: Number(payment?.["amount"]), currency: String(payment?.["currency"]) },
+          });
+          return { handled: false };
+        }
+      }
       await fulfilOrder(orderId, paymentId, "razorpay");
       return { handled: true };
     }
@@ -665,7 +725,15 @@ export async function refundOrder(orderId: string, amount?: number) {
 
   if (provider === "razorpay") {
     if (!order.razorpay_payment_id) throw new Error("This order has no Razorpay payment to refund");
-    await refundRazorpayPayment(order.razorpay_payment_id, amountCents);
+    const paid = order as { charge_currency?: string | null; charge_total?: number | null; fx_rate?: number | null };
+    let refundPaise = amountCents;
+    if (paid.charge_currency === "INR") {
+      const partial = amount != null && amount < Number(order.total);
+      refundPaise = partial
+        ? toMinor(amount, "INR", Number(paid.fx_rate))
+        : Math.round(Number(paid.charge_total) * 100);
+    }
+    await refundRazorpayPayment(order.razorpay_payment_id, refundPaise);
   } else if (provider === "slice") {
     if (!order.slice_payment_id) throw new Error("This order has no Slice payment to refund");
     await refundSlicePayment(order.slice_payment_id, amountCents);

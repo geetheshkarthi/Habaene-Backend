@@ -72,6 +72,7 @@ function ProductsPage() {
   });
   const [editing, setEditing] = useState<Product | null>(null);
   const [price, setPrice] = useState(0);
+  const [priceInr, setPriceInr] = useState<string>("");
   const [position, setPosition] = useState(0);
 
   // Products only ever shows items Inventory has pushed (is_active = true).
@@ -96,7 +97,12 @@ function ProductsPage() {
       if (clash) {
         throw new Error(`Priority ${pos} is already used by "${clash.name}". Pick a different number.`);
       }
-      return updateProduct(editing!.id, { price: num(price), position: pos });
+      const before = (editing as unknown as { price_inr?: number | null }).price_inr;
+      const next = priceInr.trim() === "" ? null : Number(priceInr);
+      if (next !== null && !(next > 0)) throw new Error("India price must be a positive number, or leave it empty.");
+      // The India price is only sent when it was changed.
+      const inr = (before ?? null) === next ? {} : { price_inr: next };
+      return updateProduct(editing!.id, { price: num(price), position: pos, ...inr } as never);
     },
     onSuccess: () => {
       toast.success("Product updated");
@@ -130,6 +136,7 @@ function ProductsPage() {
   function openEdit(p: Product) {
     setEditing(p);
     setPrice(num(p.price));
+    setPriceInr((p as unknown as { price_inr?: number | null }).price_inr?.toString() ?? "");
     setPosition(p.position ?? 0);
   }
 
@@ -255,7 +262,12 @@ function ProductsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="capitalize">{p.category}</TableCell>
-                    <TableCell className="text-right">{money(p.price)}</TableCell>
+                    <TableCell className="text-right">
+                      {money(p.price)}
+                      {(p as unknown as { price_inr?: number | null }).price_inr ? (
+                        <span className="block text-xs text-muted-foreground">₹{(p as unknown as { price_inr?: number | null }).price_inr}</span>
+                      ) : null}
+                    </TableCell>
                     <TableCell className="text-right text-muted-foreground">
                       {p.position ? p.position : "—"}
                     </TableCell>
@@ -316,6 +328,20 @@ function ProductsPage() {
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
               />
+            </div>
+            <div className="space-y-2">
+              <Label>India price (₹), optional</Label>
+              <Input
+                type="number"
+                step="1"
+                min={0}
+                placeholder="Empty = euro price converted at the day's rate"
+                value={priceInr}
+                onChange={(e) => setPriceInr(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                What customers in India pay through Razorpay (UPI, cards, netbanking), in whole rupees.
+              </p>
             </div>
             <div className="space-y-2">
               <Label>Display priority (1 shows first, must be unique; 0 = none, shown last)</Label>

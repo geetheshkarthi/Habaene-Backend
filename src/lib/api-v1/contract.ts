@@ -44,6 +44,8 @@ export interface PublicProduct {
   badge: string | null;
   category: "system" | "carry" | "luggage";
   price: number;
+  /** Fixed price in rupees for India, set in the admin; null means convert from the euro price. */
+  price_inr?: number | null;
   vat_rate: number;
   stock: number;
   in_stock: boolean;
@@ -147,6 +149,9 @@ export interface CheckoutSessionResult extends OrderTotals {
   /** Razorpay only: order id + key id for the client-side Checkout widget. */
   razorpay_order_id?: string;
   razorpay_key_id?: string;
+  /** Razorpay only: the amount in paise and its currency (INR). */
+  razorpay_amount?: number;
+  razorpay_currency?: string;
   support_email: string;
 }
 

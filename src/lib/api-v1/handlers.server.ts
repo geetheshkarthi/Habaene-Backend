@@ -8,6 +8,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
   checkoutSchema,
   createOrderRecord,
+  inrPrices,
   getStoreSettings,
   legalFooter,
   orderInputSchema,
@@ -127,8 +128,10 @@ export async function listProducts(url: URL): Promise<ProductListResult> {
     return pa === pb ? 0 : pa < pb ? -1 : 1;
   });
 
+  const page = rows.slice(offset, offset + limit);
+  const inr = await inrPrices(page.map((r) => String(r["id"])));
   return {
-    items: rows.slice(offset, offset + limit).map((row) => toPublicProduct(row)),
+    items: page.map((row) => toPublicProduct({ ...row, price_inr: inr.get(String(row["id"])) ?? null })),
     total: rows.length,
     limit,
     offset,
@@ -145,7 +148,8 @@ export async function getProductBySlug(slug: string): Promise<PublicProduct> {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw notFound(`No product with slug "${slug}"`);
-  return toPublicProduct(data as unknown as ProductRow);
+  const inr = await inrPrices([String((data as { id: string }).id)]);
+  return toPublicProduct({ ...(data as unknown as ProductRow), price_inr: inr.get(String((data as { id: string }).id)) ?? null });
 }
 
 /** Cart pricing failures are either stock/state conflicts (409) or bad input (400). */
@@ -265,7 +269,12 @@ export async function createCheckout(payload: unknown): Promise<CheckoutSessionR
       payment_provider: result.payment_provider,
       checkout_url: result.checkout_url,
       ...("razorpay_order_id" in result
-        ? { razorpay_order_id: result.razorpay_order_id, razorpay_key_id: result.razorpay_key_id }
+        ? {
+            razorpay_order_id: result.razorpay_order_id,
+            razorpay_key_id: result.razorpay_key_id,
+            razorpay_amount: result.razorpay_amount,
+            razorpay_currency: result.razorpay_currency,
+          }
         : {}),
       subtotal: result.subtotal,
       discount_amount: result.discount_amount,
