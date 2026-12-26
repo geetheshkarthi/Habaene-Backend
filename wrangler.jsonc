@@ -10,6 +10,8 @@
   // looks "missing" despite being correctly attached (confirmed via
   // `wrangler secret list` while health checks still reported them absent).
   "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  // The backend lives on the client's own domain, so it keeps the same address whichever account hosts it.
+  "routes": [{ "pattern": "api.habaene.com", "custom_domain": true }],
   "assets": {
     "directory": "dist/client",
     "binding": "ASSETS"
