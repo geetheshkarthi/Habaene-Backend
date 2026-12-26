@@ -520,7 +520,9 @@ export async function fulfilOrder(
     charge_total: Number((order as { charge_total?: number | null }).charge_total ?? 0),
   };
   const mail = orderConfirmationEmail(emailData, legalFooter(settings));
-  await sendEmail({ to: order.customer_email, ...mail });
+  // A failed email (for example while the sender domain is unverified) must not undo a paid order.
+  // sendEmail already records the failure in the event log.
+  await sendEmail({ to: order.customer_email, ...mail }).catch(() => undefined);
 
   await logEvent(LOG_EVENTS.checkoutCompleted, {
     message: `Order ${order.order_number} paid`,
