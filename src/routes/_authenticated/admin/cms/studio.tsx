@@ -32,6 +32,8 @@ interface Studio {
   reels: string[];
   donate_url: string;
   donate_monthly_url?: string;
+  /** One image path per Object Archive card; empty keeps the built-in photo. */
+  gallery?: string[];
 }
 
 /** The four pages the site shows until something is saved, so they can be edited rather than retyped. */
@@ -58,7 +60,12 @@ const EMPTY: Studio = {
   reels: [],
   donate_url: "",
   donate_monthly_url: "",
+  gallery: [],
 };
+
+const ARCHIVE_CARDS = ["Travel companion", "Handle system", "Aluminium shell", "Grid study", "On the move", "Corner detail", "Wheel system", "Desert testing", "Brand mark"];
+const imageSrc = (path: string) =>
+  /^https:\/\//i.test(path) ? path : `${import.meta.env["VITE_SUPABASE_URL"]}/storage/v1/object/public/product-images/${path.replace(/^\/+/, "")}`;
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -144,6 +151,22 @@ function StudioEditor() {
     }
   }
 
+  const setArchive = (i: number, path: string) =>
+    setForm((f) => {
+      const g = Array.from({ length: ARCHIVE_CARDS.length }, (_, j) => f.gallery?.[j] ?? "");
+      g[i] = path;
+      return { ...f, gallery: g };
+    });
+  async function uploadArchive(i: number, file?: File) {
+    if (!file) return;
+    try {
+      setArchive(i, await uploadProductImage(file, { productSlug: "studio" }));
+      toast.success("Image uploaded. Click Save to publish it.");
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title="Studio & Community" description="Notebook pages (community page and website page), community poll, social links and the support button." />
@@ -175,6 +198,24 @@ function StudioEditor() {
         <Button variant="outline" onClick={() => setForm((f) => ({ ...f, notebook: [...f.notebook, { category: "", title: "", body: "", note: "", image: "", link: "blog.html" }] }))}>
           + Add page
         </Button>
+      </Section>
+
+      <Section title="Object archive images" hint="The nine photos in the Object Archive gallery. Upload a new image to replace one; reset to go back to the built-in photo. Save to publish.">
+        {ARCHIVE_CARDS.map((name, i) => {
+          const path = form.gallery?.[i] ?? "";
+          return (
+            <div key={name} className="flex items-center gap-3 rounded-md border border-border p-3">
+              <div className="h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
+                {path ? <img src={imageSrc(path)} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-muted-foreground">Built-in</span>}
+              </div>
+              <div className="min-w-0 flex-1">
+                <Label>{String(i + 1).padStart(2, "0")} · {name}</Label>
+                <Input type="file" accept="image/*" onChange={(e) => uploadArchive(i, e.target.files?.[0])} />
+              </div>
+              {path && <Button size="sm" variant="ghost" onClick={() => setArchive(i, "")}>Reset</Button>}
+            </div>
+          );
+        })}
       </Section>
 
       <Section title="Community poll" hint="Customers must be logged in to vote — one vote each.">
